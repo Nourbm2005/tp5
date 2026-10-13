@@ -6,8 +6,7 @@ import android.os.Bundle;               // envelope of key -> value data
 import android.widget.ArrayAdapter;     // turns a list of texts into rows
 import android.widget.ListView;         // the scrollable list on screen
 
-import androidx.appcompat.app.AppCompatActivity;   // base class of every screen
-
+import android.app.Activity;   // base class of every screen
 import java.util.ArrayList;             // a list that can grow
 
 /**
@@ -15,7 +14,7 @@ import java.util.ArrayList;             // a list that can grow
  * Layout file: activity_task_list.xml
  * Tapping a task opens TaskDetailActivity and sends it a Bundle.
  */
-public class TaskListActivity extends AppCompatActivity {
+public class TaskListActivity extends Activity {
 
     // Two lists on purpose:
     //  - titles  = the REAL task names (what we send to the detail screen)
@@ -41,8 +40,7 @@ public class TaskListActivity extends AppCompatActivity {
         if (received != null) titles.addAll(received);   // copy them, only if something arrived
 
         // Create the adapter: (screen, row design ready-made by Android, the list to show)
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, display);
-        lvTasks.setAdapter(adapter);   // plug the adapter into the ListView
+        adapter = new ArrayAdapter<>(this, R.layout.item_task, R.id.tvItemTitle, display);        lvTasks.setAdapter(adapter);   // plug the adapter into the ListView
 
         // Runs ONLY when the user taps a row.
         // "position" = which row was tapped, starting at 0.
@@ -72,6 +70,10 @@ public class TaskListActivity extends AppCompatActivity {
 
     // Rebuild what the user sees, using the current done/undone values
     private void refreshList() {
+        // NEW: re-read the REAL titles from TaskStore, so a delete or edit
+        // made in the detail screen shows up here when we come back
+        titles.clear();
+        titles.addAll(TaskStore.titles);
         display.clear();   // empty the visible list first
         for (int i = 0; i < titles.size(); i++) {
             // Is task i done? (the "i < size" check avoids a crash)

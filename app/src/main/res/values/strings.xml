@@ -2,14 +2,14 @@
     <string name="app_name">tp1</string>
 
     <!-- activity_main -->
-    <string name="welcome_title">Bienvenue</string>
-    <string name="welcome_subtitle">Appuie sur + pour ajouter une tâche</string>
-    <string name="add_task_content_description">Ajouter une tâche</string>
+    <string name="welcome_title">Welcome</string>
+    <string name="welcome_subtitle">click on + to add a task</string>
+    <string name="add_task_content_description">Add a task</string>
 
     <!-- activity_add_task -->
-    <string name="add_task_title">Nouvelle tâche</string>
-    <string name="task_title_hint">Titre de la tâche</string>
-    <string name="save_button">Enregistrer</string>
+    <string name="add_task_title">New task</string>
+    <string name="task_title_hint">Title of the task</string>
+    <string name="save_button">Save</string>
     <!-- activity_task_detail -->
     <string name="task_detail_title">Task details</string>
     <string name="task_number_label">Task number</string>
@@ -19,9 +19,16 @@
     <string name="mark_done_label">Mark as done</string>
     <string name="status_done">Done ✔</string>
     <string name="status_not_done">Not done</string>
-    <string name="my_list_title">My list</string>
-    <string name="my_list_button">See my list</string>
+    <string name="my_list_title">My tasks</string>
+    <string name="my_list_button">See my tasks</string>
     <string name="no_tasks_yet">No tasks yet</string>
     <!-- activity_task_list -->
-    <string name="task_list_title">Mes tâches</string>
+    <string name="task_list_title">My tasks</string>
+    <!-- NEW: edit and delete -->
+    <string name="edit_button">Edit</string>
+    <string name="delete_button">Delete</string>
+    <string name="cancel_button">Cancel</string>
+    <string name="delete_dialog_title">Delete this task?</string>
+    <string name="delete_dialog_message">This cannot be undone.</string>
+    <string name="edit_task_title">Edit the task</string>
 </resources>

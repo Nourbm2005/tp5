@@ -25,4 +25,8 @@ public class TaskStore {
     //
     // It only lives in memory: closing the app erases it.
     public static final ArrayList<Boolean> done = new ArrayList<>();
+    // NEW: the REAL list of task titles, shared by the whole app.
+    // Same order as "done": titles.get(0) goes with done.get(0), and so on.
+    // Delete and edit change THIS list, so every screen sees the change.
+    public static final ArrayList<String> titles = new ArrayList<>();
 }

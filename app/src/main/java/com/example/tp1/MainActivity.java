@@ -1,14 +1,12 @@
 package com.example.tp1;
 
 // ----- IMPORTS: tools we bring in from Android / Java -----
+import android.app.Activity;        // CHANGED: base class of every screen (was AppCompatActivity)
 import android.content.Intent;      // message used to open another screen
 import android.os.Bundle;           // envelope of key -> value data
 import android.widget.Button;       // a normal button
 import android.widget.Toast;        // small popup message at the bottom
 
-import androidx.activity.result.ActivityResultLauncher;             // opens a screen AND waits for its answer
-import androidx.activity.result.contract.ActivityResultContracts;   // ready-made rules for that back-and-forth
-import androidx.appcompat.app.AppCompatActivity;                    // base class of every screen
 import com.google.android.material.floatingactionbutton.FloatingActionButton; // the round "+" button
 
 import java.util.ArrayList;         // a list that can grow
@@ -18,56 +16,36 @@ import java.util.ArrayList;         // a list that can grow
  * It owns the list of task titles and opens the other screens.
  * Layout file: activity_main.xml
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {   // CHANGED: extends Activity, like the course
 
-    // The "walkie-talkie" used to open AddTaskActivity and receive its answer.
-    // It is only declared here; it gets created in onCreate.
-    private ActivityResultLauncher<Intent> addTaskLauncher;
+    // The request code = a number that identifies WHICH screen we are waiting for.
+    // When the answer comes back in onActivityResult, we compare it to this number.
+    private static final int REQUEST_ADD_TASK = 101;
 
-    // All the task titles. Only MainActivity owns and changes this list.
+    // All the task titles.
+    // It is the SAME list as TaskStore.titles (not a separate copy),
+    // so every screen sees the same titles (needed for delete and edit).
     // "final" = the list is never replaced, we only add items inside it.
-    private final ArrayList<String> taskList = new ArrayList<>();
+    private final ArrayList<String> taskList = TaskStore.titles;
 
     // onCreate = Android calls it automatically when this screen is created.
     // It is the place to set everything up.
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(Bundle savedInstanceState) { //Bundle savedInstanceState: a small package of saved data
         super.onCreate(savedInstanceState);            // required: lets Android do its own setup
         setContentView(R.layout.activity_main);        // connect this Java file to its XML design
-
-        // ---------- PART 1: register what to do when AddTaskActivity sends a result ----------
-        // IMPORTANT: this only REGISTERS the code. It does NOT run now.
-        // It runs later, when AddTaskActivity closes with an answer.
-        addTaskLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),   // rule: "open a screen, get a result back"
-                result -> {
-                    // Was it a success (RESULT_OK) and did it send data?
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-
-                        // Read the title sent by AddTaskActivity (same key: "TASK_TITLE")
-                        String taskTitle = result.getData().getStringExtra("TASK_TITLE");
-
-                        taskList.add(taskTitle);        // save the title in the list
-                        TaskStore.done.add(false);      // a new task starts as "not done"
-
-                        Toast.makeText(this, "Task added: " + taskTitle, Toast.LENGTH_SHORT).show();
-
-                        // Open the list screen and give it all the titles
-                        Intent listIntent = new Intent(MainActivity.this, TaskListActivity.class);
-                        listIntent.putStringArrayListExtra("TASK_LIST", taskList);
-                        startActivity(listIntent);
-                    }
-                }
-        );
 
         // ---------- PART 2: the round "+" button ----------
         // findViewById = find the element in the XML by its id, to control it from Java
         FloatingActionButton fabAddTask = findViewById(R.id.fabAddTask);
 
-        // When "+" is tapped: open AddTaskActivity through the launcher
+        // When "+" is tapped: open AddTaskActivity AND wait for its answer
         fabAddTask.setOnClickListener(v -> {
+            // create an Intent to call AddTaskActivity
             Intent intent = new Intent(MainActivity.this, AddTaskActivity.class);
-            addTaskLauncher.launch(intent);   // launch = open the screen AND wait for its answer
+            // startActivityForResult = open the screen and tell this Activity to wait for the answer.
+            // The 2nd argument is the request code (101): it comes back in onActivityResult.
+            startActivityForResult(intent, REQUEST_ADD_TASK);
         });
 
         // ---------- PART 3: the "See my list" button ----------
@@ -92,5 +70,44 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra("LIST_BUNDLE", listBundle);
             startActivity(intent);
         });
-    }
-}
+    } // onCreate()
+
+    // ////////////////////////////////////////////////////////////////////////////
+    // local listener receiving the callbacks (answers) of the other activities.
+    // Android calls onActivityResult automatically when a screen opened with
+    // startActivityForResult finishes (here: when AddTaskActivity calls finish()).
+    // requestCode = the number we gave at launch (101)
+    // resultCode  = RESULT_OK if it went fine, RESULT_CANCELED if the user went back
+    // data        = the Intent that AddTaskActivity sent back (it carries the title)
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);   // required: let Android do its own work first
+        try {
+            // Is it the answer to OUR request, and was it a success?
+            if ((requestCode == REQUEST_ADD_TASK) && (resultCode == Activity.RESULT_OK)) {
+
+                // Take the Bundle out of the Intent, then read the title
+                // sent by AddTaskActivity (same key: "TASK_TITLE")
+                Bundle myResults = data.getExtras();
+                String taskTitle = myResults.getString("TASK_TITLE");
+
+                taskList.add(taskTitle);        // save the title in the list
+                TaskStore.done.add(false);      // a new task starts as "not done"
+
+                Toast.makeText(this, "Task added: " + taskTitle, Toast.LENGTH_SHORT).show();
+
+                // Open the list screen and give it all the titles
+                Bundle bundle = new Bundle();
+                bundle.putStringArrayList("TASK_LIST", taskList);
+
+                Intent listIntent = new Intent(MainActivity.this, TaskListActivity.class);
+                listIntent.putExtras(bundle); //putextras khater tableau
+                startActivity(listIntent); //here it starts the ney activity which is tasklistactovity handing the bundle
+            }
+        } catch (Exception e) {
+            // If something went wrong (for example no data came back), show a message instead of crashing
+            Toast.makeText(this, "Problèmes : " + requestCode + " " + resultCode,
+                    Toast.LENGTH_SHORT).show();
+        }
+    }// onActivityResult
+}// MainActivity

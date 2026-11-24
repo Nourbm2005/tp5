@@ -2,6 +2,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- PERMISSIONS : directement dans <manifest>, AVANT <application> -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- QUERIES : aussi directement dans <manifest>, PAS dans <application> -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -35,11 +51,36 @@
         <activity
             android:name=".TaskDetailActivity"
             android:exported="false" />
-        <activity android:name=".FilterActivity" />
-
+        <activity
+            android:name=".FilterActivity"
+            android:exported="false" />
         <activity
             android:name=".MyListActivity"
             android:exported="false" />
+
+        <!-- ===== SERVICES DU TP : DANS <application> ===== -->
+        <service
+            android:name=".services.SimulationService"
+            android:exported="false" />
+
+        <service
+            android:name=".services.EnregistrementService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
+            android:name=".services.AnalyseService"
+            android:exported="false" />
+
+        <!-- Même action que AnalyseService.ACTION_PREFERENCES -->
+        <receiver
+            android:name=".services.RetourReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.PREFERENCES_ANALYSEES" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

@@ -1,55 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+    activity_main.xml = écran d'accueil.
+
+    STRUCTURE (layouts imbriqués) :
+      RelativeLayout (racine : place les éléments les uns par rapport aux autres / au parent)
+        ├── LinearLayout vertical "llCenter" (centré à l'écran)
+        │     ├── TextView titre
+        │     ├── TextView sous-titre
+        │     └── LinearLayout vertical "llServices" (NOUVEAU : les 3 boutons des services)
+        │           ├── btnSync
+        │           ├── btnVoiceNote
+        │           └── btnDictate
+        ├── btnSeeList (collé en bas à gauche)
+        └── fabAddTask (collé en bas à droite)
+
+    Les ids existants sont CONSERVÉS (tvWelcomeTitle, tvWelcomeSubtitle, fabAddTask, btnSeeList)
+    pour que le code Java existant continue de marcher.
+-->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <TextView
-        android:id="@+id/tvWelcomeTitle"
-        android:layout_width="wrap_content"
+    <!-- ========== BLOC CENTRAL : titre + sous-titre + boutons des services ========== -->
+    <LinearLayout
+        android:id="@+id/llCenter"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/welcome_title"
-        android:textAppearance="?attr/textAppearanceHeadlineMedium"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/tvWelcomeSubtitle"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintVertical_chainStyle="packed" />
+        android:layout_centerInParent="true"
+        android:layout_marginBottom="48dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <TextView
-        android:id="@+id/tvWelcomeSubtitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/welcome_subtitle"
-        android:textAlignment="center"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
-        app:layout_constraintTop_toBottomOf="@id/tvWelcomeTitle"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        <TextView
+            android:id="@+id/tvWelcomeTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/welcome_title"
+            android:textAppearance="?attr/textAppearanceHeadlineMedium" />
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddTask"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="24dp"
-        android:contentDescription="@string/add_task_content_description"
-        android:src="@android:drawable/ic_input_add"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        <TextView
+            android:id="@+id/tvWelcomeSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/welcome_subtitle"
+            android:textAlignment="center"
+            android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+        <!-- NOUVEAU : LinearLayout imbriqué qui contient les 3 boutons des services -->
+        <LinearLayout
+            android:id="@+id/llServices"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:orientation="vertical">
+
+            <!-- Démarre SimulationService (synchronisation simulée) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSync"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_sync" />
+
+            <!-- Démarre EnregistrementService (note vocale de 15 s) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVoiceNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/btn_voice_note" />
+
+            <!-- Démarre AnalyseService (dictée d'une tâche) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDictate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/btn_dictate" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ========== BOUTON "Ma liste" : en bas à gauche ========== -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSeeList"
         style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentStart="true"
         android:layout_margin="24dp"
-        android:text="@string/my_list_button"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        android:text="@string/my_list_button" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <!-- ========== BOUTON "+" : en bas à droite ========== -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabAddTask"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentEnd="true"
+        android:layout_margin="24dp"
+        android:contentDescription="@string/add_task_content_description"
+        android:src="@android:drawable/ic_input_add" />
+
+</RelativeLayout>

@@ -31,4 +31,11 @@
     <string name="delete_dialog_title">Delete this task?</string>
     <string name="delete_dialog_message">This cannot be undone.</string>
     <string name="edit_task_title">Edit the task</string>
+
+    <string name="notif_channel_name">Enregistrement audio</string>
+    <string name="notif_title">Enregistrement en cours</string>
+    <string name="notif_text">Capture du microphone...</string>
+    <string name="btn_sync">Synchroniser</string>
+    <string name="btn_voice_note">Note vocale (15 s)</string>
+    <string name="btn_dictate">Dicter une tâche</string>
 </resources>

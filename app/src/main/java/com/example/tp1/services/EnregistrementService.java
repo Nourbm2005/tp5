@@ -16,6 +16,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import com.example.tp1.R;                // pour lire les textes de strings.xml
+import com.example.tp1.VoiceStore;       // la mémoire des tâches sonores
 
 import java.io.File;
 import java.io.IOException;
@@ -23,22 +24,27 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * EnregistrementService = service de NOTE VOCALE (version corrigée, section 9 du PDF).
+ * EnregistrementService = service de TÂCHES SONORES (version corrigée, section 9 du PDF).
  *
  * CE QU'IL FAIT :
  *   1. MainActivity le démarre (après avoir obtenu la permission du micro).
  *   2. Il passe tout de suite en FOREGROUND : une notification "Enregistrement en cours"
  *      apparaît. C'est obligatoire pour utiliser le micro.
  *   3. Sur un thread secondaire (ExecutorService), il prépare et lance MediaRecorder.
- *   4. Après 15 secondes, un Handler arrête l'enregistrement, affiche un Toast
- *      avec le chemin du fichier, et le service s'arrête (stopSelf).
+ *   4. Après 15 secondes, un Handler arrête l'enregistrement.
+ *   5. Il vérifie la TAILLE du fichier : si le fichier est vide (micro muet), il n'ajoute rien.
+ *   6. Sinon il ajoute le fichier dans VoiceStore = une nouvelle TÂCHE SONORE,
+ *      visible dans VoiceTasksActivity ("Mes tâches vocales").
+ *   7. Le service s'arrête (stopSelf).
  *
- * Le fichier créé : <dossier privé de l'app>/note_vocale.3gp
+ * Fichier créé : <dossier privé de l'app>/tache_<heure>.3gp (nom UNIQUE à chaque fois)
  *
  * POURQUOI UN EXECUTOR ? prepare() peut durer plusieurs centaines de ms.
  * Sur le thread principal, cela peut figer l'écran (ANR). On le déplace donc
  * sur un thread secondaire. Un executor "mono-thread" fait les appels l'un après l'autre,
  * car MediaRecorder n'est pas thread-safe.
+ *
+ * C'est un service NON LIÉ : onBind() retourne null.
  *
  * MANIFEST : <service ... android:foregroundServiceType="microphone"> + permissions
  *            FOREGROUND_SERVICE et FOREGROUND_SERVICE_MICROPHONE.
@@ -111,7 +117,9 @@ public class EnregistrementService extends Service {
             // Dossier privé de l'app (pas besoin de permission pour y écrire)
             File dossier = getExternalFilesDir(null);
             if (dossier == null) dossier = getFilesDir();   // plan B si stockage externe absent
-            File audioFile = new File(dossier, "note_vocale.3gp");
+
+            // Nom UNIQUE (heure en millisecondes) : chaque tâche sonore a son propre fichier
+            final File audioFile = new File(dossier, "tache_" + System.currentTimeMillis() + ".3gp");
 
             // Configuration : l'ORDRE des appels est imposé par MediaRecorder
             mRecorder = new MediaRecorder();
@@ -124,13 +132,31 @@ public class EnregistrementService extends Service {
             mRecorder.start();     // le micro enregistre
             Log.d(TAG, "Enregistrement demarre : " + audioFile.getAbsolutePath());
 
-            // Arrêt automatique après 15 s. Le callback s'exécute sur le thread principal.
+            // Arrêt automatique après 15 s. Ce callback s'exécute sur le thread principal.
             mHandler.postDelayed(() -> {
-                mExecutor.execute(this::arreterEnregistrement);   // arrêt sur thread secondaire
-                Toast.makeText(getApplicationContext(),
-                        "Note vocale enregistree :\n" + audioFile.getName(),
-                        Toast.LENGTH_LONG).show();
-                stopSelf();   // le service se termine
+                // On arrête l'enregistrement sur le thread secondaire, PUIS on crée la tâche
+                mExecutor.execute(() -> {
+                    arreterEnregistrement();              // le fichier est finalisé ici
+                    final long taille = audioFile.length();   // taille réelle du fichier
+                    Log.d(TAG, "Fichier : " + audioFile.getName() + " = " + taille + " octets");
+
+                    // Retour sur le thread principal pour le Toast et stopSelf
+                    mHandler.post(() -> {
+                        if (taille > 1000) {
+                            // Fichier valide : on crée la TÂCHE SONORE
+                            VoiceStore.ajouter(audioFile.getAbsolutePath());
+                            Toast.makeText(getApplicationContext(),
+                                    "Tache vocale ajoutee (" + (taille / 1024) + " Ko)",
+                                    Toast.LENGTH_LONG).show();
+                        } else {
+                            // Fichier vide : le micro n'a rien capté
+                            Toast.makeText(getApplicationContext(),
+                                    "Enregistrement vide : verifiez le micro",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                        stopSelf();   // le service se termine
+                    });
+                });
             }, DUREE_MS);
 
         } catch (IOException | RuntimeException e) {
@@ -145,8 +171,9 @@ public class EnregistrementService extends Service {
         if (mRecorder != null) {
             try {
                 mRecorder.stop();
-            } catch (RuntimeException ignored) {
-                // stop() plante si l'enregistrement n'a jamais démarré : on ignore
+            } catch (RuntimeException e) {
+                // stop() échoue si l'enregistrement n'a jamais démarré correctement
+                Log.e(TAG, "stop() a echoue : enregistrement invalide", e);
             }
             mRecorder.release();   // libère le micro (important !)
             mRecorder = null;

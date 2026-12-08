@@ -39,48 +39,31 @@
             </intent-filter>
         </activity>
 
-        <!-- Écran d'ajout d'une tâche -->
-        <activity
-            android:name=".AddTaskActivity"
-            android:exported="false" />
+        <activity android:name=".AddTaskActivity" android:exported="false" />
+        <activity android:name=".TaskListActivity" android:exported="false" />
+        <activity android:name=".TaskDetailActivity" android:exported="false" />
+        <activity android:name=".FilterActivity" android:exported="false" />
+        <activity android:name=".MyListActivity" android:exported="false" />
 
-        <!-- Écran qui affiche la liste -->
-        <activity
-            android:name=".TaskListActivity"
-            android:exported="false" />
-        <activity
-            android:name=".TaskDetailActivity"
-            android:exported="false" />
-        <activity
-            android:name=".FilterActivity"
-            android:exported="false" />
-        <activity
-            android:name=".MyListActivity"
-            android:exported="false" />
+        <!-- NOUVEAU : écran des tâches sonores -->
+        <activity android:name=".VoiceTasksActivity" android:exported="false" />
 
         <!-- ===== SERVICES DU TP : DANS <application> ===== -->
-        <service
-            android:name=".services.SimulationService"
-            android:exported="false" />
+        <service android:name=".services.SimulationService" android:exported="false" />
 
         <service
             android:name=".services.EnregistrementService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <service
-            android:name=".services.AnalyseService"
-            android:exported="false" />
+        <service android:name=".services.AnalyseService" android:exported="false" />
 
         <!-- Même action que AnalyseService.ACTION_PREFERENCES -->
-        <receiver
-            android:name=".services.RetourReceiver"
-            android:exported="false">
+        <receiver android:name=".services.RetourReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="com.example.PREFERENCES_ANALYSEES" />
             </intent-filter>
         </receiver>
 
     </application>
-
 </manifest>

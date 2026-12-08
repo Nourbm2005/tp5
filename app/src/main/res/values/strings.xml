@@ -35,7 +35,12 @@
     <string name="notif_channel_name">Enregistrement audio</string>
     <string name="notif_title">Enregistrement en cours</string>
     <string name="notif_text">Capture du microphone...</string>
-    <string name="btn_sync">Synchroniser</string>
+    <string name="btn_progress">See progression</string>
+
+    <string name="btn_sync">Synchronize</string>
     <string name="btn_voice_note">Note vocale (15 s)</string>
-    <string name="btn_dictate">Dicter une tâche</string>
+    <string name="btn_dictate">Dict my task</string>
+    <string name="btn_voice_list">My vocal tasks</string>
+    <string name="voice_none">No task vocals</string>
+    <string name="voice_close">Close</string>
 </resources>

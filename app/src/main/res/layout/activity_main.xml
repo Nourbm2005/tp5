@@ -17,6 +17,11 @@
     Les ids existants sont CONSERVÉS (tvWelcomeTitle, tvWelcomeSubtitle, fabAddTask, btnSeeList)
     pour que le code Java existant continue de marcher.
 -->
+<!--
+    activity_main.xml = écran d'accueil.
+    STRUCTURE : RelativeLayout > LinearLayout (centré) > LinearLayout "llServices" (les boutons)
+    Boutons des services : btnSync, btnProgress, btnVoiceNote, btnVoiceList, btnDictate
+-->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
@@ -24,67 +29,86 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <!-- ========== BLOC CENTRAL : titre + sous-titre + boutons des services ========== -->
-    <LinearLayout
-        android:id="@+id/llCenter"
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:layout_marginBottom="48dp"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="match_parent"
+        android:layout_marginBottom="96dp">
 
-        <TextView
-            android:id="@+id/tvWelcomeTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/welcome_title"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium" />
-
-        <TextView
-            android:id="@+id/tvWelcomeSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/welcome_subtitle"
-            android:textAlignment="center"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-        <!-- NOUVEAU : LinearLayout imbriqué qui contient les 3 boutons des services -->
         <LinearLayout
-            android:id="@+id/llServices"
+            android:id="@+id/llCenter"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:orientation="vertical">
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <!-- Démarre SimulationService (synchronisation simulée) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSync"
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/tvWelcomeTitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/btn_sync" />
+                android:text="@string/welcome_title"
+                android:textAppearance="?attr/textAppearanceHeadlineMedium" />
 
-            <!-- Démarre EnregistrementService (note vocale de 15 s) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVoiceNote"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/btn_voice_note" />
-
-            <!-- Démarre AnalyseService (dictée d'une tâche) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDictate"
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/tvWelcomeSubtitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/btn_dictate" />
+                android:text="@string/welcome_subtitle"
+                android:textAlignment="center"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+            <!-- LinearLayout imbriqué : les boutons des services -->
+            <LinearLayout
+                android:id="@+id/llServices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical">
+
+                <!-- Service 1 : sauvegarde (démarré ET lié) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSync"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_sync" />
+
+                <!-- Interroge le service lié : progression -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnProgress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/btn_progress" />
+
+                <!-- Service 2 : enregistre une tâche sonore -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVoiceNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/btn_voice_note" />
+
+                <!-- Ouvre l'écran des tâches sonores -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVoiceList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/btn_voice_list" />
+
+                <!-- Service 3 : dictée d'une tâche -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDictate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/btn_dictate" />
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </ScrollView>
 
-    <!-- ========== BOUTON "Ma liste" : en bas à gauche ========== -->
+    <!-- Bouton "Ma liste" : en bas à gauche -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSeeList"
         style="@style/Widget.Material3.Button.OutlinedButton"
@@ -95,7 +119,7 @@
         android:layout_margin="24dp"
         android:text="@string/my_list_button" />
 
-    <!-- ========== BOUTON "+" : en bas à droite ========== -->
+    <!-- Bouton "+" : en bas à droite -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddTask"
         android:layout_width="wrap_content"

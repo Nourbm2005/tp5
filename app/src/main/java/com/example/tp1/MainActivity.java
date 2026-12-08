@@ -1,61 +1,88 @@
 package com.example.tp1;
 
 // ----- IMPORTS: tools we bring in from Android / Java -----
-import android.Manifest;                    // NEW: noms des permissions (RECORD_AUDIO...)
+import android.Manifest;                    // noms des permissions (RECORD_AUDIO...)
 import android.app.Activity;
+import android.content.ComponentName;       // identifie le service lors de la connexion
+import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;   // NEW: pour tester PERMISSION_GRANTED
-import android.net.Uri;                     // NEW: adresse "package:..." pour ouvrir les paramètres
-import android.os.Build;                    // NEW: version d'Android du téléphone
+import android.content.ServiceConnection;   // écouteur de la liaison avec le service
+import android.content.pm.PackageManager;   // pour tester PERMISSION_GRANTED
+import android.net.Uri;                     // adresse "package:..." pour ouvrir les paramètres
+import android.os.Build;                    // version d'Android du téléphone
 import android.os.Bundle;
-import android.provider.Settings;           // NEW: écran des paramètres de l'application
+import android.os.IBinder;                  // le "câble" reçu à la connexion
+import android.provider.Settings;           // écran des paramètres de l'application
 import android.widget.Button;
 import android.widget.Toast;
 
-import com.example.tp1.services.AnalyseService;         // NEW: service de dictée
-import com.example.tp1.services.EnregistrementService;  // NEW: service de note vocale
-import com.example.tp1.services.SimulationService;      // NEW: service de synchronisation
+import com.example.tp1.services.AnalyseService;         // service 3 : dictée
+import com.example.tp1.services.EnregistrementService;  // service 2 : tâches sonores
+import com.example.tp1.services.SimulationService;      // service 1 : sauvegarde (LIÉ)
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 
 /**
- * MainActivity = the HOME screen.
- * It owns the list of task titles and opens the other screens.
+ * MainActivity = the HOME screen = le CHEF D'ORCHESTRE des 3 services.
  * Layout file: activity_main.xml
  *
- * NEW (TP services) : MainActivity est maintenant le CHEF D'ORCHESTRE des 3 services :
- *   - btnSync      -> démarre SimulationService       (synchronisation, sans permission)
- *   - btnVoiceNote -> démarre EnregistrementService   (note vocale, permission micro)
- *   - btnDictate   -> démarre AnalyseService          (dictée d'une tâche, permission micro)
- * Pour les deux boutons qui utilisent le micro, on demande d'abord les permissions.
+ *   - btnSync       -> SimulationService     (startService + bindService : service LIÉ)
+ *   - btnProgress   -> demande la progression au service lié (appel direct de méthode)
+ *   - btnVoiceNote  -> EnregistrementService (permission micro + foreground)
+ *   - btnVoiceList  -> ouvre VoiceTasksActivity (écouter les tâches sonores)
+ *   - btnDictate    -> AnalyseService        (permission micro)
  */
 public class MainActivity extends Activity {
 
     private static final int REQUEST_ADD_TASK = 101;
-
-    // NEW: code qui identifie NOTRE demande de permissions dans onRequestPermissionsResult
-    private static final int REQUEST_PERMISSIONS = 200;
+    private static final int REQUEST_PERMISSIONS = 200;   // identifie notre demande de permissions
 
     private final ArrayList<String> taskList = TaskStore.titles;
 
-    // NEW: "ce qu'on doit lancer si l'utilisateur accepte la permission".
-    // Runnable = un petit bout de code qu'on peut ranger dans une variable et lancer plus tard.
+    // "ce qu'on doit lancer si l'utilisateur accepte la permission"
+    // Runnable = un bout de code rangé dans une variable, qu'on lance plus tard.
     private Runnable actionApresPermission;
+
+    // ---------- LIAISON AVEC SimulationService (service lié) ----------
+    private SimulationService simService;   // le service, une fois connecté (sinon null)
+    private boolean lie = false;            // sommes-nous connectés au service ?
+
+    // ServiceConnection = Android nous prévient quand la connexion est faite ou perdue
+    private final ServiceConnection connexion = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            // On récupère le service grâce à son Binder
+            simService = ((SimulationService.LocalBinder) binder).getService();
+            lie = true;
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            simService = null;
+            lie = false;
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // ---------- PART 2: the round "+" button ----------
+        // Au lancement, si la liste est vide, on recharge les tâches sauvegardées
+        // par SimulationService (fichier taches_sauvegarde.txt)
+        if (TaskStore.titles.isEmpty()) {
+            TaskStore.charger(this);
+        }
+
+        // ---------- the round "+" button ----------
         FloatingActionButton fabAddTask = findViewById(R.id.fabAddTask);
         fabAddTask.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, AddTaskActivity.class);
             startActivityForResult(intent, REQUEST_ADD_TASK);
         });
 
-        // ---------- PART 3: the "See my list" button ----------
+        // ---------- the "See my list" button ----------
         Button btnSeeList = findViewById(R.id.btnSeeList);
         btnSeeList.setOnClickListener(v -> {
             boolean[] flags = new boolean[taskList.size()];
@@ -72,25 +99,47 @@ public class MainActivity extends Activity {
         });
 
         // =====================================================================
-        // NEW ---------- LES 3 BOUTONS DES SERVICES ----------
-        // (les ids btnSync, btnVoiceNote, btnDictate doivent exister dans activity_main.xml)
+        // LES BOUTONS DES SERVICES
         // =====================================================================
 
-        // 1) SYNCHRONISER : aucune permission nécessaire, on démarre directement.
-        //    startService = démarre un service NON LIÉ.
+        // 1) SYNCHRONISER : on DÉMARRE le service (startService) ET on s'y LIE (bindService).
+        //    startService : le travail commence et continue seul.
+        //    bindService  : on garde un contact direct pour lui demander la progression.
         Button btnSync = findViewById(R.id.btnSync);
         btnSync.setOnClickListener(v -> {
-            startService(new Intent(MainActivity.this, SimulationService.class));
-            Toast.makeText(this, "Synchronisation lancee (voir Logcat)",
-                    Toast.LENGTH_SHORT).show();
+            Intent simIntent = new Intent(MainActivity.this, SimulationService.class);
+            startService(simIntent);                                          // 1) démarre le travail
+            if (!lie) {
+                bindService(simIntent, connexion, Context.BIND_AUTO_CREATE);  // 2) se connecte
+            }
+            Toast.makeText(this, "Synchronisation lancee", Toast.LENGTH_SHORT).show();
         });
 
-        // 2) NOTE VOCALE : permission micro d'abord, PUIS on démarre le service en foreground.
+        // 1 bis) VOIR LA PROGRESSION : appel DIRECT d'une méthode du service lié
+        findViewById(R.id.btnProgress).setOnClickListener(v -> {
+            if (lie && simService != null) {
+                int p = simService.getProgression();   // méthode du SERVICE appelée depuis l'Activity
+                String msg = simService.isEnCours()
+                        ? "Synchronisation : " + p + "/10"
+                        : (p == 10 ? "Synchronisation terminee (10/10)"
+                           : "Aucune synchronisation en cours");
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Cliquez d'abord sur Synchroniser",
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // 2) NOTE VOCALE : permission micro d'abord, PUIS service en foreground.
         Button btnVoiceNote = findViewById(R.id.btnVoiceNote);
         btnVoiceNote.setOnClickListener(v ->
                 demanderPuisLancer(() -> demarrerServiceEnregistrement()));
 
-        // 3) DICTER UNE TÂCHE : permission micro d'abord, PUIS on démarre AnalyseService.
+        // 2 bis) MES TÂCHES VOCALES : ouvre l'écran pour écouter les tâches sonores
+        findViewById(R.id.btnVoiceList).setOnClickListener(v ->
+                startActivity(new Intent(MainActivity.this, VoiceTasksActivity.class)));
+
+        // 3) DICTER UNE TÂCHE : permission micro d'abord, PUIS AnalyseService.
         Button btnDictate = findViewById(R.id.btnDictate);
         btnDictate.setOnClickListener(v ->
                 demanderPuisLancer(() ->
@@ -98,8 +147,7 @@ public class MainActivity extends Activity {
     } // onCreate()
 
     // ////////////////////////////////////////////////////////////////////////////
-    // NEW: GESTION DES PERMISSIONS (ancienne méthode, compatible avec "extends Activity")
-    // (le PDF utilise registerForActivityResult, qui n'existe que dans AppCompatActivity)
+    // GESTION DES PERMISSIONS (ancienne méthode, compatible avec "extends Activity")
     // ////////////////////////////////////////////////////////////////////////////
 
     // Liste des permissions à demander, selon la version d'Android du téléphone
@@ -129,7 +177,7 @@ public class MainActivity extends Activity {
     }
 
     // Android appelle cette méthode quand l'utilisateur a répondu à la fenêtre de permissions.
-    // On gère ici les TROIS CAS DE REFUS demandés par le TP :
+    // On gère ici les TROIS CAS DE REFUS demandés par le TP.
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
                                            int[] grantResults) {
@@ -179,7 +227,7 @@ public class MainActivity extends Activity {
     }
 
     // ////////////////////////////////////////////////////////////////////////////
-    // (inchangé) réponse de AddTaskActivity
+    // Réponse de AddTaskActivity (inchangé)
     // ////////////////////////////////////////////////////////////////////////////
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -207,4 +255,16 @@ public class MainActivity extends Activity {
                     Toast.LENGTH_SHORT).show();
         }
     }// onActivityResult
+
+    // ////////////////////////////////////////////////////////////////////////////
+    // On se DÉCONNECTE du service lié quand l'écran est détruit (sinon fuite de connexion)
+    // ////////////////////////////////////////////////////////////////////////////
+    @Override
+    protected void onDestroy() {
+        if (lie) {
+            unbindService(connexion);
+            lie = false;
+        }
+        super.onDestroy();
+    }
 }// MainActivity
